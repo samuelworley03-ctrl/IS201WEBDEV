@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guess the Destination</title>
+    <style>
+        :root { color-scheme: light; --bg: #c5dbe8; --card: #ffffff; --text: #1f2d3d; --accent: #14507a; }
+        @media (prefers-color-scheme: dark) {
+            :root { color-scheme: dark; --bg: #10202c; --card: #1b2f3f; --text: #e8eef3; --accent: #8fd0f5; }
+        }
+        body { background: var(--bg); color: var(--text); font-family: Arial, sans-serif; margin: 0; padding: 20px; }
+        main { background: var(--card); max-width: 600px; margin: 0 auto; padding: 24px; border-radius: 10px; }
+        h1 { color: var(--accent); }
+        a { color: var(--accent); }
+        button { font: inherit; padding: 10px 14px; margin: 4px; border: 2px solid var(--accent); border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; }
+        button:disabled { opacity: 0.5; cursor: default; }
+        li { margin-bottom: 8px; }
+    </style>
+</head>
+<body>
+    <main>
+        <p><a href="scratch.html">Back to my travel page</a></p>
+        <h1>Guess the Destination</h1>
+        <p>Name the place. Fewer clues earn more points: 3, 2 or 1.</p>
+        <p id="status"></p>
+        <ul id="clues"></ul>
+        <div id="choices"></div>
+        <p id="message" aria-live="polite"></p>
+        <button id="hint">Show another clue</button>
+        <button id="next" hidden>Next place</button>
+    </main>
+
+    <script>
+        const places = [
+            { name: "Tasmania", clues: ["I'm an island state.", "A famous marsupial \"devil\" shares my name.", "My capital is Hobart."] },
+            { name: "San Francisco", clues: ["I'm known for fog and steep hills.", "Cable cars run on my streets.", "My most famous bridge is painted orange."] },
+            { name: "New Orleans", clues: ["I sit near the mouth of a huge river.", "Jazz grew up here.", "I'm famous for Mardi Gras and beignets."] },
+            { name: "Boston", clues: ["I'm one of the oldest cities in the U.S.", "You can walk my Freedom Trail.", "My baseball team plays at Fenway Park."] },
+            { name: "New Zealand", clues: ["I'm a country in the South Pacific.", "My people share a nickname with a bird.", "The Lord of the Rings films were shot here."] },
+            { name: "Italy", clues: ["I'm a country in Europe.", "I'm shaped like a boot.", "Rome and Venice are two of my cities."] }
+        ];
+        const get = id => document.getElementById(id);
+        const shuffle = list => [...list].sort(() => Math.random() - 0.5);
+        let order, round, score, shown;
+        let best = 0;
+        try { best = Number(localStorage.getItem("bestScore")) || 0; } catch (e) {}
+
+        function updateStatus() {
+            get("status").textContent = `Place ${round + 1} of ${order.length} | Score: ${score} | Best: ${best}`;
+        }
+
+        function addClue() {
+            const item = document.createElement("li");
+            item.textContent = order[round].clues[shown];
+            get("clues").appendChild(item);
+            shown++;
+            get("hint").disabled = shown === 3;
+        }
+
+        function startRound() {
+            shown = 0;
+            get("clues").textContent = "";
+            get("message").textContent = "";
+            get("choices").textContent = "";
+            get("next").hidden = true;
+            get("hint").hidden = false;
+            shuffle(places).forEach(place => {
+                const button = document.createElement("button");
+                button.textContent = place.name;
+                button.onclick = () => guess(button, place.name);
+                get("choices").appendChild(button);
+            });
+            addClue();
+            updateStatus();
+        }
+
+        function guess(button, name) {
+            const answer = order[round].name;
+            if (name !== answer && shown < 3) {
+                button.disabled = true;
+                get("message").textContent = "Not quite. Here's another clue.";
+                addClue();
+                return;
+            }
+            if (name === answer) {
+                score += 4 - shown;
+                get("message").textContent = `Correct, it's ${answer}!`;
+            } else {
+                get("message").textContent = `Out of clues. It was ${answer}.`;
+            }
+            get("choices").querySelectorAll("button").forEach(b => b.disabled = true);
+            get("hint").hidden = true;
+            get("next").hidden = false;
+            get("next").textContent = round === order.length - 1 ? "See final score" : "Next place";
+            updateStatus();
+        }
+
+        function startGame() {
+            order = shuffle(places);
+            round = 0;
+            score = 0;
+            startRound();
+        }
+
+        get("hint").onclick = addClue;
+        get("next").onclick = () => {
+            if (get("next").textContent === "Play again") return startGame();
+            if (round < order.length - 1) {
+                round++;
+                return startRound();
+            }
+            best = Math.max(best, score);
+            try { localStorage.setItem("bestScore", best); } catch (e) {}
+            updateStatus();
+            get("clues").textContent = "";
+            get("choices").textContent = "";
+            get("message").textContent = `You scored ${score} out of ${order.length * 3}.`;
+            get("next").textContent = "Play again";
+        };
+
+        startGame();
+    </script>
+</body>
+</html>

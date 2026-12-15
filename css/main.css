@@ -1,0 +1,32 @@
+:root {
+    color-scheme: light;
+    --hero-bg: #e8f1f5;
+}
+
+.hero {
+    background-color: var(--hero-bg);
+}
+
+h1, h2 {
+    font-family: Georgia, serif;
+}
+
+.portrait {
+    max-height: 340px;
+    border-radius: 12px;
+}
+
+.when {
+    color: var(--bs-secondary-color);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+        --hero-bg: #1d2b36;
+        --bs-body-bg: #12181d;
+        --bs-body-color: #e6ebef;
+        --bs-secondary-color: #aab6bf;
+        --bs-border-color: #3a4650;
+    }
+}
